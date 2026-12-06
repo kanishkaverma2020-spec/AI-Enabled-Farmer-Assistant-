@@ -8,7 +8,9 @@ import os
 import requests
 from flask import Flask, request, jsonify, send_from_directory
 
-app = Flask(__name__, static_folder="static")
+BASE = os.path.dirname(os.path.abspath(__file__))
+app = Flask(__name__, static_folder=None)
+PUBLIC = {"manifest.json", "icon-192.png", "icon-512.png"}
 
 HF_TOKEN = os.environ.get("HF_TOKEN", "")
 URL = "https://router.huggingface.co/v1/chat/completions"
@@ -19,7 +21,14 @@ VISION_MODEL = os.environ.get("VISION_MODEL", "Qwen/Qwen2.5-VL-7B-Instruct")
 
 @app.route("/")
 def index():
-    return send_from_directory("static", "index.html")
+    return send_from_directory(BASE, "index.html")
+
+
+@app.route("/<name>")
+def public_file(name):
+    if name in PUBLIC:
+        return send_from_directory(BASE, name)
+    return "Not found", 404
 
 
 @app.route("/api/ask", methods=["POST"])

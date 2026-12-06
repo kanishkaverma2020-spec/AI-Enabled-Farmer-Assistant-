@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#2e7d32"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
+<title>Kisan Mitra – AI Farmer Assistant</title>
+<style>
+:root{--bg:#f4f8f1;--card:#fff;--tx:#1b2a1b;--mu:#5c6b5c;--ac:#2e7d32;--ac2:#e8f5e9;--bd:#d5e2d0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a12;--card:#1c261c;--tx:#e6efe3;--mu:#9bb09b;--ac:#66bb6a;--ac2:#243324;--bd:#34473a}}
+:root[data-theme="dark"]{--bg:#121a12;--card:#1c261c;--tx:#e6efe3;--mu:#9bb09b;--ac:#66bb6a;--ac2:#243324;--bd:#34473a}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Noto Sans",Roboto,sans-serif;line-height:1.5;font-size:17px}
+header{padding:14px 16px;background:var(--ac);color:#fff}header h1{margin:0;font-size:1.3rem}header p{margin:2px 0 0;font-size:.85rem;opacity:.92}.about p,.about li{font-size:.95rem;margin:6px 0}.about ul{padding-left:20px;margin:4px 0}
+main{padding:12px;max-width:620px;margin:auto}
+.bar2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+label{font-size:.8rem;color:var(--mu);display:block}
+select,input[type=text]{width:100%;padding:12px;border:2px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font-size:1rem}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{border:0;border-radius:16px;background:var(--card);border:2px solid var(--bd);color:var(--tx);padding:18px 8px;font-size:1.05rem;font-weight:600}
+.tile span{display:block;font-size:2.6rem}
+.view{display:none;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-top:10px}.view.on{display:block}
+.back{border:0;background:none;color:var(--ac);font-size:1rem;font-weight:600;padding:0 0 8px}
+.go{margin-top:12px;width:100%;padding:15px;border:0;border-radius:12px;background:var(--ac);color:#fff;font-size:1.1rem;font-weight:700}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.opt{padding:14px 6px;border:2px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--tx);font-size:.95rem;text-align:center}
+.opt.on{border-color:var(--ac);background:var(--ac2);font-weight:700}.opt i{display:block;font-style:normal;font-size:1.9rem}
+.out{margin-top:12px;background:var(--ac2);border-radius:12px;padding:12px;white-space:pre-wrap;display:none}
+.spk{margin-top:8px;padding:12px 18px;font-size:1.1rem;border:2px solid var(--ac);border-radius:24px;background:none;color:var(--ac);font-size:1rem;font-weight:600;display:none}
+.chat{max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.m{padding:10px 12px;border-radius:14px;max-width:88%;white-space:pre-wrap}
+.u{align-self:flex-end;background:var(--ac);color:#fff}.b{align-self:flex-start;background:var(--ac2)}
+.row{display:flex;gap:6px}.row button{padding:0 16px;border:0;border-radius:10px;background:var(--ac);color:#fff;font-size:1.4rem}
+#pv{max-width:100%;max-height:220px;border-radius:12px;margin-top:10px;display:none}
+.fine{font-size:.78rem;color:var(--mu);text-align:center;padding:14px}
+</style>
+</head>
+<body>
+<header><h1>🌾 Kisan Mitra · किसान मित्र</h1><p>AI-Enabled Farmer Assistant · Smart farming in your own language</p></header>
+<main>
+<div class="bar2"><div><label id="l1">Language / भाषा</label><select id="lg"></select></div><div><label id="l2">State / राज्य</label><select id="st"></select></div></div>
+<div class="tiles" id="home"></div>
+
+<div class="view" id="v_photo"><button class="back" onclick="home()"></button>
+<h2 id="h_photo"></h2><input type="file" id="fi" accept="image/*" capture="environment" hidden>
+<button class="go" id="pick"></button><img id="pv" alt=""><button class="go" id="dg" style="display:none"></button>
+<div class="out" id="o_photo"></div><button class="spk" id="s_photo"></button></div>
+
+<div class="view" id="v_weather"><button class="back" onclick="home()"></button>
+<h2 id="h_weather"></h2><label id="dl"></label><input type="text" id="dist"><button class="go" id="wg"></button>
+<div class="out" id="o_weather"></div><button class="spk" id="s_weather"></button></div>
+
+<div class="view" id="v_soil"><button class="back" onclick="home()"></button>
+<h2 id="h_soil"></h2><p id="soilq"></p><div class="opts" id="so"></div><p id="waterq"></p><div class="opts" id="wo"></div>
+<button class="go" id="sg"></button><div class="out" id="o_soil"></div><button class="spk" id="s_soil"></button></div>
+
+<div class="view" id="v_market"><button class="back" onclick="home()"></button>
+<h2 id="h_market"></h2><label id="cl"></label><input type="text" id="crp"><button class="go" id="mg"></button>
+<div class="out" id="o_market"></div><button class="spk" id="s_market"></button></div>
+
+<div class="view" id="v_ask"><button class="back" onclick="home()"></button>
+<h2 id="h_ask"></h2><div class="chat" id="cb"></div>
+<div class="row"><input type="text" id="ci"><button id="sendb">➤</button><button id="micb">🎤</button></div></div>
+<div class="view about" id="v_about"><button class="back"></button>
+<h2>About this project</h2>
+<p><b>Kisan Mitra – AI-Enabled Farmer Assistant</b><br>CBSE Class 12 · Artificial Intelligence</p>
+<p><b>Team:</b> Kanishka Verma, Gauri Shukla, Kumar Samagr<br><b>Guided by:</b> Neelam Roy ma’am</p>
+<p><b>Problem:</b> Many farmers, especially small and rural farmers, cannot easily get expert advice on crop diseases, weather risk, soil and selling. Much of the information is also in a language or format they cannot read.</p>
+<p><b>Our solution:</b> One simple, picture-based app that speaks and listens in 11 Indian languages.</p>
+<p><b>AI used:</b></p>
+<ul><li>Computer Vision: diagnoses plant disease from a leaf photo</li><li>Natural Language Processing: understands and answers questions in Indian languages</li><li>Speech technology: voice input (keyboard mic) and spoken answers (text-to-speech)</li><li>Decision support: soil, crop, weather and market guidance</li></ul>
+<p><b>How it works:</b> The farmer picks a language and state, taps a picture button, and gets a short answer that can be read aloud. Photos are analysed by an AI vision model, and questions are answered by a large language model.</p>
+<p><b>SDGs supported:</b> 1 No Poverty · 2 Zero Hunger · 8 Decent Work and Economic Growth · 12 Responsible Consumption and Production · 13 Climate Action</p>
+<p><b>Limitations:</b> Weather and market advice is general, not a live forecast or live prices. AI can make mistakes, so important decisions should be checked with a local agriculture expert.</p>
+<p><b>Future scope:</b> live weather and mandi price data, offline use, SMS and WhatsApp access, IoT soil sensors, and government scheme information.</p>
+</div>
+</main>
+<div class="fine" id="fine"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const LG=[["en","English","en-IN"],["hi","हिन्दी (Hindi)","hi-IN"],["mr","मराठी (Marathi)","mr-IN"],["gu","ગુજરાતી (Gujarati)","gu-IN"],["pa","ਪੰਜਾਬੀ (Punjabi)","pa-IN"],["bn","বাংলা (Bengali)","bn-IN"],["ta","தமிழ் (Tamil)","ta-IN"],["te","తెలుగు (Telugu)","te-IN"],["kn","ಕನ್ನಡ (Kannada)","kn-IN"],["ml","മലയാളം (Malayalam)","ml-IN"],["or","ଓଡ଼ିଆ (Odia)","or-IN"]];
+const STATES="Andhra Pradesh,Assam,Bihar,Chhattisgarh,Delhi,Gujarat,Haryana,Himachal Pradesh,Jharkhand,Karnataka,Kerala,Madhya Pradesh,Maharashtra,Odisha,Punjab,Rajasthan,Tamil Nadu,Telangana,Uttar Pradesh,Uttarakhand,West Bengal,Jammu and Kashmir,North-East states".split(",");
+const T={en:{photo:"Photo of sick plant",weather:"Weather",soil:"Soil and crop",market:"Selling crops",ask:"Ask anything",back:"← Back",pick:"📷 Take or choose photo",dg:"🔍 Check my plant",wg:"🌦️ Tell me the weather",sg:"🌱 Suggest crops",mg:"💰 Selling advice",spk:"🔊 Listen",dl:"District or village (optional)",cl:"Crop name",soilq:"1. What does your soil look like?",waterq:"2. How do you water the field?",st0:"Choose your state",ph:"Type or speak your question…",hi:"Namaste! Ask me anything about farming, in your language. Tap 🎤 to speak.",wait:"⏳ Please wait…",err:"Sorry, something went wrong. Please try again.",deny:"Permission was not given. Please allow it and try again.",noimg:"Photo check is not available here.",notts:"🔇 Sound is not working in this app. Open this link in the Chrome browser and try again. Also check the phone volume.",nomic:"🎤 The mic does not work in this app. Tap the box below, then tap the 🎤 on your phone keyboard and speak. It works in all Indian languages.",pickst:"Please choose your state first.",fine:"Advice is general guidance, not a live forecast or live prices. For pesticides, ask your Krishi Vigyan Kendra or call Kisan Call Centre 1800-180-1551 (free).",soils:["⚫|Black, cracks when dry","🟥|Red or yellow","🟫|Brown, loose, sandy","🧱|Sticky clay, holds water","❓|Not sure"],water:["🌧️|Only rain","🚰|Well or borewell","💧|Canal or river","🌊|Drip or sprinkler"]},
+hi:{photo:"बीमार पौधे की फोटो",weather:"मौसम",soil:"मिट्टी और फसल",market:"फसल बेचना",ask:"कुछ भी पूछें",back:"← वापस",pick:"📷 फोटो खींचें या चुनें",dg:"🔍 मेरा पौधा जांचें",wg:"🌦️ मौसम बताओ",sg:"🌱 फसल सुझाओ",mg:"💰 बेचने की सलाह",spk:"🔊 सुनें",dl:"जिला या गाँव (ज़रूरी नहीं)",cl:"फसल का नाम",soilq:"1. आपकी मिट्टी कैसी दिखती है?",waterq:"2. खेत में पानी कैसे देते हैं?",st0:"अपना राज्य चुनें",ph:"अपना सवाल लिखें या बोलें…",hi:"नमस्ते! खेती के बारे में कुछ भी पूछिए, अपनी भाषा में। बोलने के लिए 🎤 दबाएँ।",wait:"⏳ कृपया रुकें…",err:"माफ़ कीजिए, कुछ गड़बड़ हो गई। फिर कोशिश करें।",deny:"अनुमति नहीं मिली। अनुमति देकर फिर कोशिश करें।",noimg:"यहाँ फोटो जांच उपलब्ध नहीं है।",notts:"🔇 इस ऐप में आवाज़ नहीं चल रही। यह लिंक Chrome ब्राउज़र में खोलकर फिर कोशिश करें। फोन की आवाज़ भी जांचें।",nomic:"🎤 यहाँ माइक काम नहीं कर रहा। नीचे के बॉक्स पर दबाएँ, फिर फोन के कीबोर्ड पर 🎤 दबाकर बोलें। यह सभी भारतीय भाषाओं में चलता है।",pickst:"पहले अपना राज्य चुनें।",fine:"यह सामान्य सलाह है, लाइव मौसम या भाव नहीं। दवा के लिए कृषि विज्ञान केंद्र से पूछें या किसान कॉल सेंटर 1800-180-1551 (मुफ़्त) पर कॉल करें।",soils:["⚫|काली, सूखने पर फटती है","🟥|लाल या पीली","🟫|भूरी, भुरभुरी, रेतीली","🧱|चिपचिपी चिकनी, पानी रुकता है","❓|पता नहीं"],water:["🌧️|सिर्फ़ बारिश","🚰|कुआँ या बोरवेल","💧|नहर या नदी","🌊|ड्रिप या स्प्रिंकलर"]}};
+const sv=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},ld=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+let lang=ld("lg")||"hi",S=null,D=null,hist=[],file=null,sel={soil:0,water:0};
+const t=k=>(T[lang]||T.en)[k]||T.en[k];
+const LN=()=>LG.find(l=>l[0]===lang),BCP=()=>LN()[2];
+$("lg").innerHTML=LG.map(l=>`<option value="${l[0]}">${l[1]}</option>`).join("");
+function fill(){$("lg").value=lang;$("st").innerHTML=`<option value="">${t("st0")}</option>`+STATES.map(s=>`<option>${s}</option>`).join("");$("st").value=ld("st")||"";
+ const tl=[["photo","📷"],["weather","🌦️"],["soil","🌱"],["market","💰"],["ask","💬"]];
+ $("home").innerHTML=tl.map(([k,e])=>`<button class="tile" onclick="openV('${k}')"><span>${e}</span>${t(k)}</button>`).join("");
+ $("home").insertAdjacentHTML("beforeend",`<button class="tile" style="grid-column:1/-1;padding:12px" onclick="openV('about')">ℹ️ About the project</button>`);document.querySelectorAll(".back").forEach(b=>b.textContent=t("back"));
+ tl.forEach(([k])=>$("h_"+k).textContent=t(k));
+ [["pick","pick"],["dg","dg"],["wg","wg"],["sg","sg"],["mg","mg"]].forEach(([i,k])=>$(i).textContent=t(k));
+ document.querySelectorAll(".spk").forEach(b=>b.textContent=t("spk"));
+ $("dl").textContent=t("dl");$("cl").textContent=t("cl");$("soilq").textContent=t("soilq");$("waterq").textContent=t("waterq");
+ $("ci").placeholder=t("ph");$("fine").textContent=t("fine");
+ ["soil","water"].forEach(k=>{$(k==="soil"?"so":"wo").innerHTML=t(k==="soil"?"soils":"water").map((s,i)=>{const[e,x]=s.split("|");return`<button class="opt ${sel[k]===i?"on":""}" onclick="pickOpt('${k}',${i})"><i>${e}</i>${x}</button>`}).join("")});
+ $("cb").innerHTML="";spkBtn(add(t("hi"),"b"),t("hi"))}
+function pickOpt(k,i){sel[k]=i;fill()}
+$("lg").onchange=e=>{lang=e.target.value;sv("lg",lang);hist=[];fill()};
+$("st").onchange=e=>sv("st",e.target.value);
+function openV(k){$("home").style.display="none";document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));$("v_"+k).classList.add("on")}
+function home(){document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));$("home").style.display="grid"}
+fill();
+
+const SYS=()=>`You are Kisan Mitra, a kind farming helper for Indian farmers, many of whom cannot read well. Reply ONLY in ${LN()[1]} (use its own script). Use very short, simple, everyday words. Max 6 short lines, each starting with a fitting emoji. No jargon. Today is ${new Date().toDateString()}. You have NO live weather or price data: never invent exact forecasts or prices; give seasonal, typical-pattern guidance and say so in one line. For pesticides prefer safe or organic steps first, mention safety, and suggest the local Krishi Vigyan Kendra or Kisan Call Centre 1800-180-1551.`;
+async function run(prompt,k,opts){const o=$("o_"+k),sp=$("s_"+k);o.style.display="block";sp.style.display="none";o.textContent=t("wait");
+ if(!S){o.textContent=t("err");return}
+ try{const r=await S(prompt,Object.assign({cache:false,onText:x=>{o.textContent=x.text}},opts||{}));o.textContent=r.text;sp.style.display="inline-block";sp.onclick=()=>say(o.textContent);say(r.text)}
+ catch(e){o.textContent=e&&e.code==="not_granted"?t("deny"):t("err")}}
+function toast(m){let e=document.getElementById("toast");if(!e){e=document.createElement("div");e.id="toast";e.style.cssText="position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));background:#b3261e;color:#fff;padding:12px;border-radius:12px;z-index:99;font-size:1rem";document.body.appendChild(e)}e.textContent=m;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",9000)}
+function say(x){const ss=window.speechSynthesis;if(!ss||typeof SpeechSynthesisUtterance==="undefined"){toast(t("notts"));return}
+ let started=false;try{ss.cancel()}catch(e){}
+ setTimeout(()=>{try{ss.resume();const vs=ss.getVoices(),l=BCP(),v=vs.find(a=>a.lang.replace("_","-")===l)||vs.find(a=>a.lang.slice(0,2)===l.slice(0,2));
+  const parts=x.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu,"").split(/[\n.!?\u0964]+/).map(s=>s.trim()).filter(Boolean);
+  parts.forEach((s,i)=>{const u=new SpeechSynthesisUtterance(s);u.lang=l;if(v)u.voice=v;u.rate=.9;u.onstart=()=>{started=true};u.onerror=e=>{if(e.error!=="canceled"&&e.error!=="interrupted")toast(t("notts"))};ss.speak(u)});
+  setTimeout(()=>{if(!started&&!ss.speaking)toast(t("notts"))},3000)}catch(e){toast(t("notts"))}},150)}
+function spkBtn(d,x){const b=document.createElement('button');b.className='spk';b.style.display='block';b.textContent=t('spk');b.onclick=()=>say(x);d.appendChild(b)}
+function needSt(k){if(!$("st").value){const o=$("o_"+k);o.style.display="block";o.textContent=t("pickst");return false}return true}
+
+/* Photo diagnosis */
+$("pick").onclick=()=>$("fi").click();
+$("fi").onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement("canvas"),r=Math.min(1,1024/Math.max(im.width,im.height));c.width=im.width*r;c.height=im.height*r;c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+ c.toBlob(b=>{file=b;$("pv").src=URL.createObjectURL(b);$("pv").style.display="block";$("dg").style.display="block"},"image/jpeg",.85)};im.src=URL.createObjectURL(f)};
+$("dg").onclick=async()=>{if(!S||!file){return}let ok=false;try{ok=(await S.limits()).images}catch(x){}
+ if(!ok){$("o_photo").style.display="block";$("o_photo").textContent=t("noimg");return}
+ run(SYS()+`\nThe farmer sent a photo of a plant leaf or crop. State: ${$("st").value||"unknown"}. Tell: 1) which plant it looks like, 2) what disease, pest or deficiency you see (say if unsure), 3) what to do now (safe or organic first), 4) how to stop it spreading. If the photo is not a plant or is unclear, ask them kindly to take a clear close photo of one leaf in daylight.`,"photo",{images:[file]})};
+
+/* Weather */
+$("wg").onclick=()=>{if(!needSt("weather"))return;run(SYS()+`\nFarmer is in ${$("st").value}${$("dist").value?", "+$("dist").value:""}. Tell: this season here, usual weather now and for the next 1-2 weeks, any risk (heavy rain, heat, cold, frost, dry spell), and what farm work to do or avoid this week. Add one line: for the real forecast see IMD Mausam app or Meghdoot app.`,"weather")};
+
+/* Soil + crop */
+$("sg").onclick=()=>{if(!needSt("soil"))return;const so=T.en.soils[sel.soil].split("|")[1],wa=T.en.water[sel.water].split("|")[1];
+ run(SYS()+`\nFarmer is in ${$("st").value}. Soil: ${so}. Water: ${wa}. Suggest the 3 best crops to grow now in this season (best first) with one reason each, then simple fertiliser and compost advice, then one easy way to improve this soil. Also mention one easy hand test they can do to check soil.`,"soil")};
+
+/* Market */
+$("mg").onclick=()=>{if(!needSt("market"))return;run(SYS()+`\nFarmer in ${$("st").value} grows: ${$("crp").value||"general crops"}. Give advice on best time to sell, safe storage at home, how to avoid middlemen cheating, MSP (government minimum price) reminder, and where to check real mandi prices (eNAM, Agmarknet, local mandi). Do not state any exact price.`,"market")};
+
+/* Chat */
+function add(x,c){const d=document.createElement("div");d.className="m "+c;d.textContent=x;$("cb").appendChild(d);$("cb").scrollTop=1e6;return d}
+async function send(){const q=$("ci").value.trim();if(!q)return;$("ci").value="";add(q,"u");hist.push({role:"user",content:q});
+ const a=hist.slice(-7).map((m,i)=>i===0?{role:"user",content:SYS()+(($("st").value)?`\nFarmer's state: ${$("st").value}.`:"")+"\n\nConversation:\n"+m.content}:m);
+ const d=add(t("wait"),"b");if(!S){d.textContent=t("err");return}
+ try{const r=await S(a,{cache:false,onText:x=>{d.textContent=x.text}});d.textContent=r.text;hist.push({role:"assistant",content:r.text});spkBtn(d,r.text);say(r.text)}
+ catch(e){d.textContent=e&&e.code==="not_granted"?t("deny"):t("err");hist.pop()}}
+$("sendb").onclick=send;$("ci").addEventListener("keydown",e=>{if(e.key==="Enter")send()});
+$("micb").onclick=async()=>{
+ const fb=()=>{add(t("nomic"),"b");$("ci").focus()};
+ if(D){try{await D.start();return}catch(e){if(e&&e.code==="not_granted"){add(t("deny"),"b");return}}}
+ try{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){fb();return}
+  const r=new R();r.lang=BCP();r.onresult=e=>{$("ci").value=e.results[0][0].transcript;send()};r.onerror=fb;r.start()}catch(e){fb()}};
+S=async function(input,opts){opts=opts||{};const images=[];for(const b of (opts.images||[])){images.push(await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)}))}
+ const r=await fetch("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({input:input,images:images})});
+ let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw {code:"error",message:j.error};return {text:j.text}};
+S.limits=async()=>({images:true});
+(async()=>{
+ try{D=await claude.use("dictation");if(D){D.onFinal(({text})=>{$("ci").value=(($("ci").value+" "+text).trim());send()})}}catch(e){}})();
+</script>
+</body>
+</html>
