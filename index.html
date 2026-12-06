@@ -111,7 +111,7 @@ const SYS=()=>`You are Kisan Mitra, a kind farming helper for Indian farmers, ma
 async function run(prompt,k,opts){const o=$("o_"+k),sp=$("s_"+k);o.style.display="block";sp.style.display="none";o.textContent=t("wait");
  if(!S){o.textContent=t("err");return}
  try{const r=await S(prompt,Object.assign({cache:false,onText:x=>{o.textContent=x.text}},opts||{}));o.textContent=r.text;sp.style.display="inline-block";sp.onclick=()=>say(o.textContent);say(r.text)}
- catch(e){o.textContent=e&&e.code==="not_granted"?t("deny"):t("err")}}
+ catch(e){o.textContent=t("err")+(e&&e.message?"\n\n("+e.message+")":"")}}
 function toast(m){let e=document.getElementById("toast");if(!e){e=document.createElement("div");e.id="toast";e.style.cssText="position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));background:#b3261e;color:#fff;padding:12px;border-radius:12px;z-index:99;font-size:1rem";document.body.appendChild(e)}e.textContent=m;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",9000)}
 function say(x){const ss=window.speechSynthesis;if(!ss||typeof SpeechSynthesisUtterance==="undefined"){toast(t("notts"));return}
  let started=false;try{ss.cancel()}catch(e){}
@@ -146,7 +146,7 @@ async function send(){const q=$("ci").value.trim();if(!q)return;$("ci").value=""
  const a=hist.slice(-7).map((m,i)=>i===0?{role:"user",content:SYS()+(($("st").value)?`\nFarmer's state: ${$("st").value}.`:"")+"\n\nConversation:\n"+m.content}:m);
  const d=add(t("wait"),"b");if(!S){d.textContent=t("err");return}
  try{const r=await S(a,{cache:false,onText:x=>{d.textContent=x.text}});d.textContent=r.text;hist.push({role:"assistant",content:r.text});spkBtn(d,r.text);say(r.text)}
- catch(e){d.textContent=e&&e.code==="not_granted"?t("deny"):t("err");hist.pop()}}
+ catch(e){d.textContent=t("err")+(e&&e.message?"\n\n("+e.message+")":"");hist.pop()}}
 $("sendb").onclick=send;$("ci").addEventListener("keydown",e=>{if(e.key==="Enter")send()});
 $("micb").onclick=async()=>{
  const fb=()=>{add(t("nomic"),"b");$("ci").focus()};
