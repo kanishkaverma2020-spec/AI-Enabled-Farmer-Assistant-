@@ -5,6 +5,8 @@ AI providers (set the key(s) as environment variables on the SERVER, never in HT
   HF_TOKEN        -> Hugging Face Inference Providers (backup)
 """
 import os
+import re
+import time
 import requests
 from flask import Flask, request, jsonify, send_from_directory
 
@@ -17,7 +19,30 @@ HF_TOKEN = os.environ.get("HF_TOKEN", "").strip()
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
 HF_URL = "https://router.huggingface.co/v1/chat/completions"
 
-GEMINI_MODELS = [m for m in [os.environ.get("GEMINI_MODEL"), "gemini-2.5-flash", "gemini-2.0-flash"] if m]
+GEMINI_LIST_URL = "https://generativelanguage.googleapis.com/v1beta/openai/models"
+_cache = {"t": 0, "models": []}
+
+
+def gemini_models():
+    """Ask Google which models exist right now (names change often), newest flash first."""
+    if _cache["models"] and time.time() - _cache["t"] < 3600:
+        return _cache["models"]
+    found = []
+    try:
+        r = requests.get(GEMINI_LIST_URL, timeout=20, headers={"Authorization": f"Bearer {GEMINI_KEY}"})
+        ids = [m.get("id", "").replace("models/", "") for m in r.json().get("data", [])]
+        bad = ("image", "tts", "audio", "live", "embed", "robotics", "computer", "native", "learnlm")
+        ids = [i for i in ids if i.startswith("gemini") and "flash" in i and not any(b in i for b in bad)]
+        def key(i):
+            n = re.search(r"\d+(?:\.\d+)?", i)
+            return (-(float(n.group()) if n else 0), "lite" in i, "preview" in i, i)
+        found = sorted(ids, key=key)[:3]
+    except Exception:
+        pass
+    models = [m for m in [os.environ.get("GEMINI_MODEL"), "gemini-flash-latest"] + found if m]
+    models = list(dict.fromkeys(models))
+    _cache.update(t=time.time(), models=models)
+    return models
 HF_TEXT = ["openai/gpt-oss-120b", "meta-llama/Llama-3.3-70B-Instruct", "Qwen/Qwen2.5-72B-Instruct"]
 HF_VISION = ["Qwen/Qwen2.5-VL-7B-Instruct", "Qwen/Qwen2.5-VL-72B-Instruct"]
 
@@ -25,7 +50,7 @@ HF_VISION = ["Qwen/Qwen2.5-VL-7B-Instruct", "Qwen/Qwen2.5-VL-72B-Instruct"]
 def providers(vision):
     out = []
     if GEMINI_KEY:
-        out.append((GEMINI_URL, GEMINI_KEY, GEMINI_MODELS))
+        out.append((GEMINI_URL, GEMINI_KEY, gemini_models()))
     if HF_TOKEN:
         out.append((HF_URL, HF_TOKEN, HF_VISION if vision else HF_TEXT))
     return out
@@ -39,11 +64,18 @@ def call(messages, vision=False):
             payload = {"model": m, "messages": messages, "max_tokens": 900, "temperature": 0.4}
             if m.startswith("gemini-2.5"):
                 payload["reasoning_effort"] = "low"
-            try:
-                r = requests.post(url, json=payload, timeout=90,
-                                  headers={"Authorization": f"Bearer {key}"})
-            except requests.RequestException as e:
-                log.append(f"{m}: network error {e}")
+            r = None
+            for attempt in range(2):  # retry once if the model is busy (503)
+                try:
+                    r = requests.post(url, json=payload, timeout=90,
+                                      headers={"Authorization": f"Bearer {key}"})
+                except requests.RequestException as e:
+                    log.append(f"{m}: network error {e}")
+                    break
+                if r.status_code != 503:
+                    break
+                time.sleep(2)
+            if r is None:
                 continue
             if r.status_code != 200:
                 log.append(f"{m}: {r.status_code} {r.text[:100]}")
@@ -75,7 +107,8 @@ def public_file(name):
 @app.route("/api/test")
 def test():
     """Open https://YOUR-LINK/api/test in a browser to see what is wrong."""
-    out = {"gemini_key_set": bool(GEMINI_KEY), "hf_token_set": bool(HF_TOKEN)}
+    out = {"gemini_key_set": bool(GEMINI_KEY), "hf_token_set": bool(HF_TOKEN),
+           "gemini_models_tried": gemini_models() if GEMINI_KEY else []}
     if providers(False):
         text, log = call([{"role": "user", "content": "Say hello in Hindi in 5 words."}])
         out.update(answer=text, log=log)
